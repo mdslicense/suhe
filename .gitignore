@@ -1,0 +1,11 @@
+# Real PR/PO/PV files and exports contain confidential supplier and price data
+intake/
+exceptions_*.xlsx
+*.xlsx
+*.xls
+*.pdf
+!threeway-match-app/samples/*
+
+.claude/settings.local.json
+Thumbs.db
+desktop.ini

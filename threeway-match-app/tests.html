@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three-Way Match Tests</title>
+<link rel="stylesheet" href="css/app.css">
+<style>
+  .t { padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .t.pass::before { content: "PASS "; color: var(--good-ink); font-weight: 700; }
+  .t.fail::before { content: "FAIL "; color: var(--crit); font-weight: 700; }
+  .t .d { color: var(--ink-2); font-size: 12px; white-space: pre-wrap; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<main>
+  <h1>Three-Way Match — tests</h1>
+  <p class="muted" id="sum">Running…</p>
+  <div class="row"><button class="btn" id="btn-ocr">Run OCR test (slow, downloads OCR data)</button></div>
+  <div id="out"></div>
+</main>
+<script src="js/config.js"></script>
+<script src="js/normalize.js"></script>
+<script src="js/extract-common.js"></script>
+<script src="js/extract-excel.js"></script>
+<script src="js/extract-pdf.js"></script>
+<script src="js/match.js"></script>
+<script src="js/demo-data.js"></script>
+<script src="js/tests.js"></script>
+</body>
+</html>

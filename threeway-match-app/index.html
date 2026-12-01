@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three-Way Match</title>
+<link rel="stylesheet" href="css/app.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>Three-Way Match</h1>
+    <p class="sub">PR vs PO vs PV — quantity, unit, price, value and currency, exact match</p>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="upload" aria-selected="true">Upload</button>
+    <button role="tab" data-tab="exceptions">Exceptions <span class="pill" id="badge-open">0</span></button>
+    <button role="tab" data-tab="dashboard">Dashboard</button>
+    <button role="tab" data-tab="review">Review queue <span class="pill" id="badge-review">0</span></button>
+    <button role="tab" data-tab="settings">Settings</button>
+  </nav>
+</header>
+
+<main>
+  <!-- UPLOAD -->
+  <section id="tab-upload" class="tab">
+    <div class="drop" id="drop">
+      <p class="drop-title">Drop PR, PO and PV files here</p>
+      <p class="muted">Excel (.xlsx, .xls, .csv) or PDF, including scanned PDFs. Put <b>PR</b>, <b>PO</b> or <b>PV</b> in the file name,
+        or choose your intake folder with PR / PO / PV sub-folders.</p>
+      <div class="row">
+        <label class="btn primary">Choose files<input type="file" id="file-input" multiple accept=".xlsx,.xls,.xlsm,.csv,.pdf" hidden></label>
+        <label class="btn">Choose intake folder<input type="file" id="folder-input" webkitdirectory multiple hidden></label>
+      </div>
+      <p id="progress" class="muted" aria-live="polite"></p>
+    </div>
+    <div class="row space">
+      <h2>Documents on file</h2>
+      <div class="row">
+        <button class="btn" id="btn-demo">Load demo data</button>
+        <button class="btn" id="btn-samples">Download sample files</button>
+        <button class="btn danger" id="btn-clear">Clear all data</button>
+      </div>
+    </div>
+    <p class="muted" id="docs-summary"></p>
+    <div class="table-wrap"><table id="files-table"></table></div>
+    <p class="muted small">Files are read inside this browser. Nothing is uploaded to a server; results are kept in this browser on this PC.</p>
+  </section>
+
+  <!-- EXCEPTIONS -->
+  <section id="tab-exceptions" class="tab" hidden>
+    <div class="filters">
+      <label>Type<select id="f-type"><option value="">All types</option></select></label>
+      <label>Status<select id="f-status"><option value="open">Open + Under review</option><option value="">All</option></select></label>
+      <label>Search<input id="f-search" type="search" placeholder="Supplier, item, PR/PO/PV no."></label>
+      <label>First seen from<input id="f-from" type="date"></label>
+      <label>to<input id="f-to" type="date"></label>
+      <label class="check"><input id="f-new" type="checkbox"> New since last summary</label>
+    </div>
+    <div class="row space">
+      <p class="muted" id="ex-count"></p>
+      <div class="row">
+        <button class="btn primary" id="btn-export">Export Excel</button>
+        <button class="btn" id="btn-copy">Copy summary</button>
+        <button class="btn" id="btn-mail">Email summary (Outlook)</button>
+        <button class="btn" id="btn-sent">Mark summary sent</button>
+      </div>
+    </div>
+    <div class="table-wrap"><table id="ex-table" class="ex"></table></div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section id="tab-dashboard" class="tab" hidden>
+    <div class="kpis" id="kpis"></div>
+    <div class="grid2">
+      <figure class="card"><figcaption>Open exceptions by type</figcaption><div class="chart"><canvas id="chart-type"></canvas></div>
+        <details><summary>Show table</summary><div id="chart-type-table"></div></details></figure>
+      <figure class="card"><figcaption>Open exceptions by supplier</figcaption><div class="chart"><canvas id="chart-supplier"></canvas></div>
+        <details><summary>Show table</summary><div id="chart-supplier-table"></div></details></figure>
+      <figure class="card"><figcaption>Open exceptions by category</figcaption><div class="chart"><canvas id="chart-category"></canvas></div>
+        <details><summary>Show table</summary><div id="chart-category-table"></div></details></figure>
+      <figure class="card"><figcaption>Ageing of open exceptions</figcaption><div class="chart"><canvas id="chart-ageing"></canvas></div>
+        <details><summary>Show table</summary><div id="chart-ageing-table"></div></details></figure>
+    </div>
+  </section>
+
+  <!-- REVIEW -->
+  <section id="tab-review" class="tab" hidden>
+    <p class="muted">Lines with low-confidence fields (scans), a missing document number, or unreadable numbers are held here and
+      <b>not compared</b> until you confirm or correct them. Highlighted fields are the uncertain ones.</p>
+    <div id="review-list"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" class="tab" hidden>
+    <div class="grid2">
+      <div class="card">
+        <h3>UoM alias table</h3>
+        <p class="muted small">One unit per line: <code>CANONICAL: alias, alias</code>. Units that map to the same canonical name are treated as equal.</p>
+        <textarea id="s-uom" rows="14" spellcheck="false"></textarea>
+      </div>
+      <div class="card">
+        <h3>Item categories</h3>
+        <p class="muted small">One per line: <code>ITEM CODE, Category</code>. Used for the dashboard when the files have no category column.</p>
+        <textarea id="s-cat" rows="8" spellcheck="false"></textarea>
+        <h3>Currency decimal places</h3>
+        <p class="muted small">One per line: <code>IDR=2</code>. Line values are compared exactly at these decimals.</p>
+        <textarea id="s-dec" rows="4" spellcheck="false"></textarea>
+        <label>OCR confidence threshold (%)<input id="s-thr" type="number" min="0" max="100"></label>
+        <label>Email summary to (AP and Procurement)<input id="s-mail" type="text" placeholder="ap@company.com; procurement@company.com"></label>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="btn-save-settings">Save and re-run</button>
+      <button class="btn" id="btn-reset-settings">Reset to defaults</button>
+      <span id="settings-msg" class="muted"></span>
+    </div>
+  </section>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/config.js"></script>
+<script src="js/normalize.js"></script>
+<script src="js/store.js"></script>
+<script src="js/extract-common.js"></script>
+<script src="js/extract-excel.js"></script>
+<script src="js/extract-pdf.js"></script>
+<script src="js/match.js"></script>
+<script src="js/report.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/demo-data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
